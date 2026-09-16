@@ -61,15 +61,15 @@
 \begin{abstract}
 Major League Baseball's automated ball-strike challenge system requires teams
 to decide whether an uncertain correction is worth risking scarce future
-inventory. We combine role-specific models of observed challenge
+inventory. We combine separate models of offensive and defensive challenge
 behavior, empirical pitch-margin distributions by count, and run expectancy in
 a dynamic decision rule. We train the policy on games before July 20 and
-evaluate it on \ConfirmationGames{} later ABS games.
-On this held-out opportunity clock, the learned policy captures
+evaluate it on the realized sequence of eligible pitches in
+\ConfirmationGames{} later ABS games. The learned policy captures
 \LearnedREPerGame{} modeled run expectancy (RE) per game, compared with
 \ObservedREPerGame{} under observed decisions: a gain of \GainREPerGame{} RE
-per game (whole-game fixed-policy 95\% interval
-\GainLowerPerGame{}--\GainUpperPerGame{}). Its
+per game (95\% interval \GainLowerPerGame{}--\GainUpperPerGame{} from
+whole-game resampling). Its
 model-implied overturn rate is \LearnedSuccessRate{}, compared with
 \ObservedSuccessRate{} under observed decisions. The policy challenges more
 often when the immediate stake is large and future inventory is less valuable.
@@ -107,15 +107,11 @@ Our setting joins these ideas: players observe a pitch imperfectly, the value
 of a correction depends on the baseball state, and failure reduces future
 options.
 
-We make three contributions. First, we estimate reduced-form, role-level
-action-curve widths from observed challenge behavior. Second, we combine a
-latent noisy private signal with an empirical distribution of margins by role
-and count to obtain a pitch-specific success probability. Third, we learn an
-inventory-sensitive policy and evaluate it on a fixed sequence of later
-opportunities. On the held-out factual clock, the resulting policy captures
-\RelativeGainPercent{} more modeled RE than observed decisions despite a lower
-overturn rate because it concentrates attempts on calls for which success
-matters most.
+We make three contributions: role-level estimates of how sharply observed
+challenge behavior responds to distance from the ABS boundary; pitch-specific
+success probabilities that combine a noisy private signal with empirical
+role-by-count margin distributions; and an inventory-sensitive policy evaluated
+on a fixed sequence of held-out opportunities.
 
 \section{Data and Evaluation Design}
 
@@ -139,10 +135,16 @@ of those games used ABS. The held-out confirmation sample consists of
 and \ConfirmationUpheld{} upheld calls. We estimate run-expectancy tables from
 2023--2025 Statcast data.
 
+Evaluation uses a fixed opportunity clock: it holds the realized sequence of
+tracked called pitches and their observed game states fixed while replaying
+only challenge decisions and inventory. The estimand is modeled RE captured on
+opportunities that occurred, not actual runs caused or a counterfactual game
+with regenerated downstream states.
+
 Games define every cross-fitting fold and bootstrap cluster. All prior
-selection, width estimation, nuisance fitting, policy learning, and robustness
-selection use only the development sample; no confirmation game contributes to
-a fitted coefficient, prior, or policy choice.
+construction, model fitting, and policy selection use only the development
+sample; no confirmation game contributes to a fitted coefficient, prior, or
+policy choice.
 
 \section{Method}
 
@@ -157,9 +159,9 @@ then to a value-sensitive action:
   arrow/.style={-{Latex[length=2mm]},semithick,draw=ltcslate!80}
 ]
 \node[fill=methodinput,text width=2.25cm] (actions) {Observed challenge\\actions};
-\node[fill=methodinput,text width=2.55cm,right=of actions] (signal) {Role width +\\empirical prior};
-\node[fill=methodmodel,text width=2.15cm,right=of signal] (posterior) {Posterior\\success $q$};
-\node[fill=methodmodel,text width=2.45cm,right=of posterior] (value) {Immediate $G$ +\\inventory loss $L_k$};
+\node[fill=methodinput,text width=2.55cm,right=of actions] (signal) {Perception model +\\empirical prior};
+\node[fill=methodmodel,text width=2.15cm,right=of signal] (posterior) {Posterior\\success probability};
+\node[fill=methodmodel,text width=2.45cm,right=of posterior] (value) {Immediate gain +\\inventory loss};
 \node[fill=methoddecision,text width=2.25cm,right=of value] (rule) {Challenge\\rule};
 \draw[arrow] (actions) -- (signal);
 \draw[arrow] (signal) -- (posterior);
@@ -196,19 +198,15 @@ We estimate RE288, the expected runs through the end of the half-inning for
 each of 8 base states, 3 out states, and 12 valid ball-strike counts. Rare
 states shrink toward count-independent RE24 (8 base states by 3 out states)
 using 2023--2024 for tuning and 2025 for validation, after which the table is
-refit on all three seasons. Write
-$u_r(x)=x$ for offense and $u_r(x)=-x$ for defense so that value is always
-oriented toward the challenging side. The immediate benefit of correcting
-pitch $i$ is
+refit on all three seasons. Let $r_i\in\{o,d\}$ denote whether opportunity $i$
+belongs to offense or defense. Write $u_o(x)=x$ and $u_d(x)=-x$ so that value
+is always oriented toward the challenging side. The immediate benefit of
+correcting pitch $i$ is
 \begin{equation}
   G_i=u_{r_i}\{RE_i(\text{corrected call})\}
       -u_{r_i}\{RE_i(\text{call stands})\}.
   \label{eq:gain}
 \end{equation}
-The fixed opportunity clock preserves the realized pitch sequence and
-reconstructs each team's challenge inventory event by event. The estimand is
-modeled RE captured on opportunities that occurred; downstream game states
-remain fixed at their observed values.
 
 \subsection{Revealed perception and the empirical prior}
 
@@ -220,7 +218,7 @@ generalized additive models. Across the full margin range, the role-$r$
 challenge propensity is
 \begin{equation}
 \begin{aligned}
- \Phi^{-1}\!\left\{P(A_i=1\mid X_i,r)\right\}
+ \Phi^{-1}\!\left\{P(A_i=1\mid X_i,r_i=r)\right\}
  ={}&\beta_{0r}+f_{M,r}(M_i)+f_{v,r}(v_i)
       +f_{Mv,r}(M_i,v_i)\\
  &+f_{G,r}(G_i)+f_{h,r}(h_i)+f_{\Delta,r}(\Delta_i)
@@ -242,10 +240,11 @@ defense and set the scale of the latent-normal signal model.
 
 The primary policy carries forward these widths, not the GAM's fitted challenge
 probabilities. Policy evaluation retains every tracked called-pitch opportunity
-on the factual clock and forces a wait whenever inventory is zero.
+on the fixed opportunity clock and forces a wait whenever inventory is zero.
 
 A signal has different implications at different counts because the pitches
-presented to a challenger are different. For role $r$ and raw count $c$, we
+presented to a challenger are different. For role $r$ and pre-pitch
+ball-strike count $c$, we
 place all structurally tracked adverse-call development margins on 0.01-inch
 bins, irrespective of challenge inventory. The cross-fitted prior probability
 for bin $b$ is
@@ -255,9 +254,11 @@ for bin $b$ is
 \end{equation}
 Here $b$ indexes a 0.01-inch bin, $n_{rc}(b)$ is its role-count frequency,
 $n_{rc}=\sum_b n_{rc}(b)$, and $p_r(b)$ is the role-wide empirical mass.
-The shrinkage weight $\alpha=\EmpiricalPriorAlpha{}$ is selected separately by role using a
-game-clustered held-out continuous ranked probability score and the
-one-standard-error rule. Challenge outcomes do not enter this prior.
+The shrinkage weight $\alpha=\EmpiricalPriorAlpha{}$ is selected separately by
+role using a game-clustered held-out continuous ranked probability score. The
+one-standard-error rule chooses the greatest shrinkage among candidates whose
+score is within one standard error of the minimum. Challenge outcomes do not
+enter this prior.
 
 Let the modeled private signal be $S_i=M_i+\varepsilon_{s,r}$, where
 $\varepsilon_{s,r}\sim N(0,\sigma_{s,r}^2)$. Combining the signal with the empirical
@@ -269,14 +270,13 @@ prior gives
   \label{eq:posterior}
 \end{equation}
 where $\phi_\sigma$ is a normal density with standard deviation $\sigma$.
-At $\sigma_{s,r}=0$, equation~\eqref{eq:posterior} is interpreted by its
-point-mass limit, $q(s)=\mathbf{1}\{s>0\}$.
+For opportunity $i$, write $q_i=q_{r_i c_i}(S_i)$.
 
 \subsection{Partial identification and the inventory rule}
 
 Observed behavior identifies the total width $w_r$; its decomposition into
-sensory noise and threshold compliance remains unidentified. Write the action
-index as $\widetilde S_i=S_i+\varepsilon_{a,r}$, with independent
+sensory noise and residual action noise remains unidentified. Write the
+observed action index as $\widetilde S_i=S_i+\varepsilon_{a,r}$, with independent
 $\varepsilon_{a,r}\sim N(0,\sigma_{a,r}^2)$. We therefore index the
 unidentified split by
 \begin{equation}
@@ -285,19 +285,13 @@ unidentified split by
   \qquad \kappa_r\in\{0,.25,.50,.75,1\}.
   \label{eq:kappa}
 \end{equation}
-Sensory noise governs the posterior; action noise governs imperfect compliance
-with the threshold, and independence gives
-$w_r^2=\sigma_{s,r}^2+\sigma_{a,r}^2$. For each of the
-\DevelopmentScenarioCount{} offense-defense pairs, we optimize a candidate's
-expected captured RE per team-game on the
-\DevelopmentTrainingGames{} development clocks, cross-evaluate every candidate
-under all \DevelopmentScenarioCount{} evaluation decompositions, and select the
-candidate with the largest worst-case expected RE. The selected training pair
-is $(\kappa_o,\kappa_d)=(\SelectedOffenseKappa,\SelectedDefenseKappa)$, and its
-binding worst-case evaluation is
-$(\BindingOffenseKappa,\BindingDefenseKappa)$. This binding scenario determines
-the maximin choice; it is not a structural estimate of the sensory-action noise
-split.
+Sensory noise governs the posterior; the residual component accounts for
+dispersion in observed choices. Independence gives
+$w_r^2=\sigma_{s,r}^2+\sigma_{a,r}^2$. The primary policy assumes that a team
+follows its prescribed threshold, so $\varepsilon_{a,r}$ is not added to the
+policy's action. The grid instead stress-tests how much of the observed width
+is sensory. It includes $\kappa_r=0$: then $\sigma_{s,r}=0$, $S=M$ exactly,
+and $q(s)=\mathbf{1}\{s>0\}$.
 
 Let $C_i(k)$ denote the continuation value of holding $k$ challenges at pitch
 $i$, and let $L_{ik}=C_i(k)-C_i(k-1)$ be the marginal loss from a failed
@@ -309,27 +303,56 @@ nothing and reduces inventory by one. The policy challenges when
   q_i>q_{ik}^{*}=\frac{L_{ik}}{G_i+L_{ik}}.
   \label{eq:decision}
 \end{equation}
-We directly learn smooth, stage-specific loss surfaces subject to
-$L_{i1}\ge L_{i2}\ge0$ on the fixed clocks. Extra innings replenish an empty
-inventory to one before the inning's opportunities. The direct maximin rule is
-the primary policy; an independently solved Bellman policy is a structural
-check.
+
+Because $q_{rc}(s)$ increases with $s$, an interior decision has a signal cutoff
+$s_{ik}^{*}$ satisfying $q_{r_i c_i}(s_{ik}^{*})=q_{ik}^{*}$. Thus the live
+policy is
+\begin{equation}
+  \pi_i(s,k)=\mathbf{1}\{s>s_{ik}^{*}\}.
+  \label{eq:live-policy}
+\end{equation}
+The rule sets $s_{ik}^{*}=+\infty$ when $G_i\le0$ and
+$s_{ik}^{*}=-\infty$ when $G_i>0$ and $L_{ik}=0$; it always waits when $k=0$.
 
 Here stage indexes half-innings and current outs through the end of regulation;
 extra innings reuse six half-inning-by-outs states. The direct loss surfaces
 use role-specific regulation-stage splines, current-outs indicators, and an
-extra-inning indicator. The rule always waits when $k=0$ or $G_i\le0$.
+extra-inning indicator, subject to $L_{i1}\ge L_{i2}\ge0$. Extra innings
+replenish an empty inventory to one before the inning's opportunities.
+
+For each of the \DevelopmentScenarioCount{} offense-defense training
+decompositions, we learn one such candidate policy on the
+\DevelopmentTrainingGames{} development clocks. We evaluate every candidate
+under all \DevelopmentScenarioCount{} decompositions and select the one with
+the largest worst-case expected captured RE per team-game. The selected
+training pair is
+$(\kappa_o,\kappa_d)=(\SelectedOffenseKappa,\SelectedDefenseKappa)$, and its
+binding worst-case evaluation is
+$(\BindingOffenseKappa,\BindingDefenseKappa)$. This is the maximin choice, not a
+structural estimate of the sensory/action-noise split. The direct maximin rule
+is the primary policy; an independently solved backward-induction (Bellman)
+policy is a structural check.
+
+After all development-only choices are fixed, we refit the role widths,
+empirical priors, and selected loss surfaces on all available observations from
+the \DevelopmentTrainingGames{}-game development schedule (\DevelopmentGames{}
+ABS-enabled games) and freeze the complete policy before confirmation scoring.
 
 \subsection{Held-out scoring and uncertainty}
 
-For held-out scoring, we integrate the fitted signal rule over possible private
-signals conditional on the realized margin,
+For held-out scoring, we integrate the live policy over possible private
+signals conditional on the realized margin. For an interior decision with
+$\sigma_{s,r_i}>0$,
 \begin{equation}
-  P(A_i=1\mid M_i)=\int P(A_i=1\mid S_i=s)\,dP(s\mid M_i).
+  P_{\pi}(A_i=1\mid M_i=m,k)
+  =\int \pi_i(s,k)\,dP(s\mid M_i=m)
+  =\Phi\!\left(\frac{m-s_{ik}^{*}}{\sigma_{s,r_i}}\right).
   \label{eq:evaluation}
 \end{equation}
-Equation~\eqref{eq:evaluation} converts realized geometry into an ex post
-expected action rate; the live rule uses $S_i$, not $M_i$. We propagate the
+When $\sigma_{s,r_i}=0$, the final expression becomes
+$\mathbf{1}\{m>s_{ik}^{*}\}$. Equation~\eqref{eq:evaluation} converts realized
+geometry into an ex post expected action rate; the live rule uses $S_i$, not
+$M_i$. We propagate the
 resulting action, success, failure, and inventory probabilities down each
 confirmation-game clock. Sampling uncertainty comes from
 \ConditionalBootstrapReplicates{} whole-game resamples of the
@@ -339,14 +362,15 @@ fixed.
 \FloatBarrier
 \section{Results}
 
+Table~\ref{tab:main-results} reports quantities per MLB game across both teams.
 Public geometry is complete for \ConfirmationTrackedPitches{} of
 \ConfirmationCalledPitches{} confirmation-period called pitches and identifies
 \GeometryCorrectableCalls{} correctable adverse calls. \ZeroValueCorrectableCalls{} have zero
 modeled RE gain, leaving \PositiveValueOracleActions{} positive-value actions for the exact-location
-oracle. Clubs captured \ObservedCapturedRETotal{} modeled RE with their
-\ConfirmationChallenges{} observed
-challenges. The comparison in Table~\ref{tab:main-results} reports quantities
-per MLB game across both teams.
+oracle. That benchmark observes each margin without error and challenges every
+correctable pitch with $G_i>0$; oracle share is a policy's captured RE divided
+by the oracle's captured RE. Clubs captured \ObservedCapturedRETotal{} modeled
+RE with their \ConfirmationChallenges{} observed challenges.
 
 \input{figures/results_table.tex}
 
@@ -359,22 +383,11 @@ model-implied overturn rate falls from \ObservedSuccessRate{} to
 \ConfirmationOverturned{} to \LearnedExpectedSuccesses{}. The policy is therefore less selective by accuracy and more selective
 by consequence.
 
-Offense contributes \OffenseGainPerGame{} RE per game, or
-\OffenseGainShare{} of the total improvement; defense contributes
-\DefenseGainPerGame{}. Offense produces the larger gain despite its wider
-effective action curve. Although offense has
-fewer adverse-call opportunities, positive-value correctable calls are more
-frequent (\OffensePositiveCorrectableRate{} versus
-\DefensePositiveCorrectableRate{}), producing more oracle value
-(\OffenseOracleREPerGame{} versus \DefenseOracleREPerGame{} RE/game) even
-though their mean value is lower.
-
 The Bellman check reproduces the direct result
-(\BellmanREPerGame{} versus \LearnedREPerGame{} RE/game), while
-public-information and fitted-imitation comparators reach only
-\PublicInformationREPerGame{} and \FittedHumanREPerGame{}. Figure~\ref{fig:mechanism}
-shows why the learned rule grows more aggressive late: declining $C_1$ and
-$C_2$ lower the price of inventory as opportunities disappear.
+(\BellmanREPerGame{} versus \LearnedREPerGame{} RE/game).
+Figure~\ref{fig:mechanism} shows why the learned rule grows more aggressive
+late: declining $C_1$ and $C_2$ lower the price of inventory as opportunities
+disappear.
 
 \begin{figure}[tbp]
   \centering
@@ -390,10 +403,23 @@ $C_2$ lower the price of inventory as opportunities disappear.
   \label{fig:mechanism}
 \end{figure}
 
+Offense contributes \OffenseGainPerGame{} RE per game, or
+\OffenseGainShare{} of the total improvement; defense contributes
+\DefenseGainPerGame{}. Offense produces the larger gain despite its wider
+effective discrimination width. Although offense has fewer adverse-call
+opportunities, a greater share are positive-value and correctable
+(\OffensePositiveCorrectableRate{} versus
+\DefensePositiveCorrectableRate{}). They therefore produce more exact-location
+oracle value (\OffenseOracleREPerGame{} versus \DefenseOracleREPerGame{}
+RE/game), even though each positive-value offensive correction has lower mean
+value.
+
 \subsection{Two decisions at opposite stakes}
 
 Table~\ref{tab:cases} presents two held-out examples that make the threshold
-concrete.
+concrete. Its final column is the retrospective action probability after
+integrating over the unobserved private signal, not the live posterior or a
+deterministic recommendation.
 
 \input{figures/case_studies_table.tex}
 
@@ -411,35 +437,38 @@ observed choices slightly outperform the learned policy in this window. Each
 club contributes only \TeamMinimumGames{}--\TeamMaximumGames{} games, as
 reflected in the wide whole-game intervals.
 
-\begin{figure}[p]
+\begin{figure}[!ht]
   \centering
   \includegraphics[width=0.94\linewidth]{figures/team_policy_gain.pdf}
   \caption{Estimated change in modeled RE per team-game under the learned
   policy relative to observed decisions. Points are team estimates; lines are
   95\% intervals from \TeamCIMethod{}. The vertical line marks no
-  change. Rankings are descriptive of this confirmation window.}
+  change, and the triangle marks the sole negative point estimate. Rankings are
+  descriptive of this confirmation window.}
   \label{fig:team-gain}
 \end{figure}
 
-\clearpage
+\FloatBarrier
 \section{Discussion}
 
 ABS policy should maximize expected run value, not overturn percentage. The
 learned rule lowers the required success probability when the current call is
 costly or future inventory has little remaining value, and raises it for
-low-value calls early in a game. The result is more modeled fixed-clock value
-despite more failed attempts. Offense has the wider action curve yet accounts
+low-value calls early in a game. The result is more modeled RE captured on the
+fixed opportunity clock
+despite more failed attempts. Offense has the wider effective discrimination
+width yet accounts
 for most of the estimated improvement, so effective discrimination alone does
 not determine policy value. The learned policy captures \PolicyOracleShare{} of
-the hindsight, fixed-clock upper benchmark, leaving substantial room between a
-usable noisy-signal rule and hindsight. The practical implication is simple:
-challenge the calls that are worth being right about.
+the exact-location oracle's modeled RE, leaving substantial room between a
+usable noisy-signal rule and this hindsight benchmark. The practical
+implication is simple: challenge the calls that are worth being right about.
 
-The estimand is modeled RE captured on the factual opportunity clock;
+The estimand is modeled RE captured on the fixed opportunity clock;
 downstream pitches remain at their observed states. Public tracking supplies
 the common adjudication standard, subject to measurement error. Observed
 actions identify role-level effective width; maximin selection handles its
-unidentified sensory-compliance split.
+unidentified sensory/action-noise split.
 
 \section{Reproducibility}
 
