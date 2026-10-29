@@ -1,118 +1,115 @@
 # Challenge or Pass? A Dynamic Policy for MLB’s Automated Ball-Strike System
 
-This repository contains the data, code, applied results, and manuscript for
-the MLB automated ball-strike (ABS) challenge-policy study. The central result
-is that a good challenge policy maximizes expected run value, not its success
-rate.
+This repository accompanies the paper by Jonathan Pipping-Gamón, Zach Sissman,
+Lila Dodson, and Abraham J. Wyner. It contains the manuscript, analysis inputs,
+policy implementation, and results for a strategy that weighs the expected run
+value of correcting a call against the future cost of losing a challenge.
 
-On 497 temporally held-out games, the learned policy captures 0.5595 modeled
-run expectancy (RE) per game, compared with 0.4595 for observed decisions: a
-gain of 0.1000 RE/game (95% CI [0.0738, 0.1281]). Its model-implied success rate
-is lower, 45.3% versus 54.2%, because it challenges more uncertain calls when
-the potential run value is high.
+The model represents players’ imperfect impressions of pitch location,
+calibrates uncertainty from historical challenge decisions, and uses dynamic
+programming to allocate challenges across offense and defense. The policy is
+developed on 1,442 games before the 2026 All-Star break and evaluated without
+refitting on 983 games afterward.
+
+Across both teams, the policy recovers **0.536 modeled correction runs per
+game**, compared with **0.452** under observed decisions: a gain of **0.084**
+(95% conditional bootstrap interval **[0.065, 0.103]**), or **18.5%**.
+Evaluation follows the recorded sequence of pitches and game states; these
+quantities do not estimate changes in final scores.
+
+## Read and build the paper
+
+[Read the paper (PDF)](paper/main.pdf).
+
+The source is [`paper/main.tex`](paper/main.tex), with its bibliography in
+[`paper/references.bib`](paper/references.bib). Figures are embedded in the
+LaTeX source. To build `paper/main.pdf`:
+
+```sh
+make paper
+```
+
+This requires a TeX installation with `latexmk`, PGFPlots, and `xurl`, but no R
+installation or analysis outputs. `make paper-clean` removes local build
+products. Analysis commands write separate outputs and do not rewrite the
+manuscript or the committed results.
+
+## Inputs and results
+
+[`data/analysis/`](data/analysis/README.md) contains the full-season called-pitch
+ledger, historical inputs for estimating run expectancy, and the fixed game
+split and development folds. [`results/`](results/README.md) contains the
+selected fitted policy, run-expectancy model, per-game results, illustration
+values, and validation and sensitivity summaries. Each bundle includes checksums.
+
+The selected pooling weights are **100** for run expectancy, **30** and **10**
+for offensive and defensive margin priors, and **0** for future opportunities.
+Historical run-expectancy validation uses 2023–2025 data. Margin-prior and
+future-policy selection use the prebreak development games. Uncertainty is
+summarized by 5,000 paired whole-game bootstrap draws with fitted inputs fixed.
+
+## Run the analysis
+
+`renv.lock` records the R dependency environment used for the analysis
+(R 4.6.0). Restore it from the repository root:
+
+```sh
+cp .Renviron.example .Renviron
+make install
+```
+
+The analysis entry point is [`scripts/current_analysis/run.R`](scripts/current_analysis/run.R).
+Start by checking the input cohort and reproducing evaluation with the released
+fitted policy:
+
+```sh
+make analysis-check
+make analysis-replay
+```
+
+The replay writes to `output/replay/`. It evaluates the fitted policy on the
+983 recorded games and recalculates the paired bootstrap summaries. It does
+not refit the perception model or the policy.
+
+To refit the selected specification from the analysis inputs:
+
+```sh
+make analysis
+```
+
+This writes to `output/current_analysis/`. The fit estimates run expectancy,
+role-specific margin priors and probit calibration widths, solves the Bellman
+policy, and evaluates it on the later games. Cached stages are checked against
+input and code identities. Use `ABS_ANALYSIS_OUTPUT` to choose a separate output
+directory for a new run.
+
+To rerun the pooling selection or the nearby sensitivity analysis:
+
+```sh
+make analysis-selection
+make analysis-sensitivity
+```
+
+Selection includes five-fold future-policy validation over ten candidate
+weights, so it is substantially more expensive than replay. Sensitivity changes
+one selected weight at a time and values every policy under the same RE100
+table. See [`scripts/current_analysis/README.md`](scripts/current_analysis/README.md)
+for the computational details and individual commands. Run the unit and
+workflow checks with `make test`.
 
 ## Repository layout
 
 ```text
-.
-├── config/                     # Frozen project and sample configuration
-├── data/
-│   ├── analysis/               # Compressed inputs for the final analysis
-│   ├── fixtures/               # Small raw-data samples used by tests
-│   └── reference/              # Reviewed exclusions and validation records
-├── results/                    # Compact final estimates, replays, and policy
-├── scripts/
-│   ├── functions/
-│   │   ├── core/               # Geometry, inventory, and run valuation
-│   │   ├── perception/         # Effective widths, priors, and posteriors
-│   │   └── policy/             # Direct/maximin and Bellman policy methods
-│   ├── stan/                   # Hierarchical discrimination model
-│   ├── export_paper_results.R  # Export applied results from a completed run
-│   ├── export_public_data.R    # Export the compressed analysis inputs
-│   └── run_fixed_clock_confirmation_1d.R
-├── paper/
-│   ├── main.tex                # Submission manuscript
-│   ├── references.bib          # Verified bibliography
-│   ├── build_figures.R         # Tables and figures generated from results/
-│   └── figures/                # Versioned manuscript exhibits
-├── tests/testthat/             # Unit and workflow tests
-├── _targets.R                  # Upstream data-construction pipeline
-├── DESCRIPTION                 # R dependency declaration
-├── renv.lock                   # Frozen R dependency versions
-└── Makefile                    # Reproducible entry points
+paper/                     Manuscript and bibliography
+scripts/current_analysis/  Fitting, validation, evaluation, and reporting
+scripts/functions/         Shared statistical and baseball calculations
+data/analysis/             Analysis inputs, split, folds, and checksums
+results/                   Fitted policy and reported results
+tests/testthat/             Unit and workflow tests
+renv.lock                  Recorded R dependency environment
+Makefile                   Build and analysis commands
 ```
 
-Local downloads, regenerated intermediates, caches, logs, checkpoints, and
-working notes are excluded from Git. Superseded materials live locally under
-the ignored `archive/`; non-public operational material lives under the ignored
-`internal/`.
-
-## Reproduce the study
-
-Requirements are R 4.3 or newer, GNU Make, and a TeX installation for the
-manuscript PDF.
-
-```sh
-git clone https://github.com/WhartonSABI/abs.git
-cd abs
-cp .Renviron.example .Renviron
-make install
-make test
-```
-
-The versioned `data/analysis/` bundle is the frozen input boundary for the
-final policy. It includes the called-pitch ledger, minimal 2023--2025 RE288
-inputs, the frozen run-expectancy model, challenge events, and the official
-Savant challenge table. The bundle is 47 MB after Zstandard/xz compression;
-no file exceeds GitHub's ordinary 100 MB per-file limit. Verify it with:
-
-```sh
-cd data/analysis
-shasum -a 256 -c SHA256SUMS
-cd ../..
-```
-
-Run a bounded integration check or the complete final analysis with:
-
-```sh
-make fixed-clock-smoke
-make fixed-clock-full
-```
-
-The full analysis writes regenerated run directories and checkpoints beneath
-the ignored `data/processed/` tree. It does not overwrite the committed
-`results/` bundle unless results are explicitly exported from a completed run.
-
-## Results and manuscript
-
-`results/` contains the exact applied bundle used for every numerical table,
-figure, team comparison, and case study in the paper. The primary result is
-`direct_learning_procedure`; `bellman_structural` is the independent structural
-check. These are modeled RE quantities on the held-out factual opportunity
-clock, not actual runs caused or a regenerated-game counterfactual.
-
-Regenerate the manuscript exhibits from the committed results or build and
-validate the submission PDF with:
-
-```sh
-make paper-figures
-make paper-check
-```
-
-The generated PDF is written to the ignored
-`internal/output/abs-challenge-policy-review.pdf`; the versioned paper source
-and figures remain under `paper/`.
-
-## Data provenance
-
-The 2026 pitch ledger covers completed MLB regular-season games through August
-25, 2026. The reporting sample contains 1,488 ABS-enabled development games and
-497 later ABS-enabled confirmation games. The repository redistributes the
-compact derived fields required for analysis; MLB Stats API and Baseball
-Savant remain the authoritative upstream sources.
-
-See [`data/analysis/README.md`](data/analysis/README.md) for the public input
-schema and [`results/README.md`](results/README.md) for the applied-results
-schema.
+Generated outputs, local caches, and working files are excluded from Git.
 
 Released under the [MIT License](LICENSE).

@@ -1,15 +1,10 @@
 # Data
 
-The repository includes the compact data required to reproduce the final
-analysis and manuscript.
+The `analysis/` bundle contains the inputs for the current 2026 Bellman
+analysis: 1,442 development games and 983 evaluation games separated by the
+All-Star break. See its [data dictionary](analysis/README.md) and the
+[root README](../README.md) for the analysis workflow.
 
-```text
-data/
-├── analysis/   # Compressed final-analysis inputs and checksums
-├── fixtures/   # Small source-data samples used by tests
-└── reference/  # Reviewed exclusions and manual validation records
-```
-
-The much larger acquisition cache and regenerated intermediate tables are not
-part of the repository. The pipeline writes those ignored files to `data/raw/`
-and `data/processed/` when source acquisition or a full rebuild is requested.
+The analysis bundle includes the game exclusions and coverage records used
+for this sample. Source acquisition caches are excluded from Git; analysis
+commands read the supplied inputs and write to the ignored `output/` folder.

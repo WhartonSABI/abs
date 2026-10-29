@@ -1,0 +1,3 @@
+player,game_pk,pitch_order,inning,half,outs,count_state,inventory,role,stage,margin_inches,gain_re,continuation_re,lower_continuation_re,loss_if_second_inventory_is_spent,posterior_threshold,signal_threshold_inches,conditional_action_probability,context_fallback,exact_root_fallback
+Starling Marte,823916,10,1,top,2,3-2,2,offense,2,2.42535623969016,0.781779535552031,0.258541990335274,0.168314469828246,0.0902275205070274,0.10347108991847,-2.41433536155654,0.952435705718526,FALSE,FALSE
+Nathaniel Lowe,824489,9,1,bottom,2,0-0,2,offense,5,0.609437107455327,0.0319223341531795,0.243280329775798,0.158592702367643,0.0846876274081551,0.726246937004701,7.62289242513084,0.00779114504682009,FALSE,FALSE

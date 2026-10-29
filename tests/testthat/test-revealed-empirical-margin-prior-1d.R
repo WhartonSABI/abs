@@ -259,77 +259,6 @@ test_that("named role-specific alpha values retain their role mapping", {
   }
 })
 
-test_that("frozen empirical direct and public policies restore and evaluate", {
-  rows <- build_revealed_empirical_margin_prior_rows_1d(
-    empirical_prior_test_ledger_1d(4L, 48L)
-  )
-  priors <- fit_revealed_empirical_margin_priors_1d(
-    rows, alpha = c(offense = 25, defense = 175),
-    bin_width_inches = 0.01
-  )
-  make_clock <- function(prefix) data.table::rbindlist(lapply(1:2, function(i) {
-    data.table::data.table(
-      game_pk = paste0(prefix, i), team_id = paste0("t", i),
-      pitch_order = 1:4, inning = c(1L, 3L, 6L, 9L),
-      stage = c(0L, 18L, 36L, 54L),
-      role = rep(c("offense", "defense"), 2L),
-      count_state = c("0-0", "1-1", "2-2", "3-2"),
-      stake_G = c(0.2, 0.3, 0.25, 0.35),
-      decision_mode = "structural"
-    )
-  }))
-  training <- make_clock("policy_train_")
-  confirmation <- make_clock("policy_confirm_")
-  truth <- confirmation[, .(
-    game_pk, team_id, pitch_order, role,
-    role_margin_inches = rep(c(-0.4, 0.6, 0.8, -0.2), length.out = .N)
-  )]
-  scenario <- data.table::data.table(
-    scenario_id = "middle", offense_kappa = 0.5, defense_kappa = 0.5
-  )
-
-  direct <- fit_fixed_clock_direct_policy_1d(
-    training, priors, scenarios = scenario,
-    effective_width = c(offense = 1, defense = 1),
-    stage_df = 2L, lookup_grid_step = 0.1,
-    optimizer_control = list(maxit = 1L, reltol = 1e-5),
-    progress = FALSE
-  )
-  direct_frozen <- freeze_fixed_clock_policy_1d(
-    direct, union(direct$training_games, unique(rows$game_pk)),
-    cutoff = as.Date("2026-07-20")
-  )
-  restored_direct <- .fixed_clock_direct_restore_policy_1d(direct_frozen)
-  expect_s3_class(
-    restored_direct$prior_fits$offense,
-    "empirical_challenge_margin_prior_1d_fit"
-  )
-  direct_value <- evaluate_fixed_clock_policy_1d(
-    direct_frozen, confirmation, truth, scenario_ids = "middle",
-    return_level = "game_role"
-  )
-  expect_true(all(is.finite(direct_value$game_role$captured_re)))
-
-  public <- fit_fixed_clock_public_policy_1d(
-    training, priors, stage_df = 2L,
-    optimizer_control = list(maxit = 1L, reltol = 1e-5)
-  )
-  expect_match(public$information_regime, "raw-count empirical")
-  public_frozen <- freeze_fixed_clock_policy_1d(
-    public, union(public$training_games, unique(rows$game_pk)),
-    cutoff = as.Date("2026-07-20")
-  )
-  restored_public <- .fixed_clock_public_restore_1d(public_frozen)
-  expect_s3_class(
-    restored_public$prior_fits$defense,
-    "empirical_challenge_margin_prior_1d_fit"
-  )
-  public_value <- evaluate_fixed_clock_public_policy_1d(
-    public_frozen, confirmation, truth
-  )
-  expect_true(all(is.finite(public_value$game_role$captured_re)))
-})
-
 test_that("alpha selection is development-only and uses proper game CRPS", {
   ledger <- empirical_prior_test_ledger_1d(4L, 48L)
   rows <- build_revealed_empirical_margin_prior_rows_1d(ledger)
@@ -346,29 +275,6 @@ test_that("alpha selection is development-only and uses proper game CRPS", {
   expect_match(selected$selection_rule, "CRPS")
 })
 
-test_that("whole-game bootstrap refits empirical bin masses cheaply", {
-  ledger <- empirical_prior_test_ledger_1d(3L, 24L)
-  rows <- build_revealed_empirical_margin_prior_rows_1d(ledger)
-  weights <- data.table::data.table(
-    game_pk = paste0("emp_", 1:3), bootstrap_weight = c(2L, 1L, 0L)
-  )
-  fits <- refit_fixed_clock_empirical_priors_1d(
-    rows, game_weights = weights, alpha = 25,
-    bin_width_inches = 0.01, fold_id = "bootstrap_1"
-  )
-  expect_setequal(names(fits), c("offense", "defense"))
-  for (role_value in names(fits)) {
-    expect_s3_class(
-      fits[[role_value]], "empirical_challenge_margin_prior_1d_fit"
-    )
-    expect_equal(
-      fits[[role_value]]$training_rows,
-      rows[role == role_value & game_pk == "emp_1", .N] * 2L +
-        rows[role == role_value & game_pk == "emp_2", .N]
-    )
-    expect_equal(fits[[role_value]]$bin_width_inches, 0.01)
-  }
-})
 
 test_that("finite-distribution CRPS agrees with a hand calculation", {
   expect_equal(

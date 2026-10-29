@@ -1,0 +1,53 @@
+{
+  "schema": "abs_current_analysis_inputs_v1",
+  "season": 2026,
+  "last_regular_season_date": "2026-09-27",
+  "sources": [
+    "MLB Stats API live game feeds",
+    "Baseball Savant Statcast records",
+    "Baseball Savant ABS challenge records"
+  ],
+  "source_snapshot_utc": "2026-10-21 15:43:53 UTC",
+  "historical_run_expectancy_seasons": [
+    2023,
+    2024,
+    2025
+  ],
+  "completed_games_in_ledger": 2429,
+  "pitch_ledger_rows": 356690,
+  "pitch_ledger_fields": 111,
+  "analysis_games": 2425,
+  "excluded_games_without_ABS": 4,
+  "development": {
+    "games": 1442,
+    "first_date": "2026-03-25",
+    "last_date": "2026-07-12",
+    "eligible_tracked_calls": 211596,
+    "observed_challenges": 6042
+  },
+  "evaluation": {
+    "games": 983,
+    "first_date": "2026-07-16",
+    "last_date": "2026-09-27",
+    "eligible_tracked_calls": 143126,
+    "observed_challenges": 4516,
+    "successful_challenges": 2468
+  },
+  "partition_file": "split_games.csv",
+  "development_fold_file": "development_folds.csv",
+  "excluded_game_file": "game_exclusions.csv",
+  "valuation": "Correction values are computed from historical inputs with selected run-expectancy pooling weight 100.",
+  "metadata_source_paths": "Repository-relative acquisition-record references; raw cache files are not required by the current fitting workflow.",
+  "data_files": {
+    "challenge_events.parquet": "5498570ee9b4ba7f915ce5edc21f35e38633bcb3a19f914594dcd5f084d39393",
+    "development_folds.csv": "0f9c37644415fee5f23101d7c95191497da6c94620b9d19c52ba6c74e667ffca",
+    "game_exclusions.csv": "1ceff603486943e5d89c1194012481ee7272722100a136e1ca7162d9d34e3fa7",
+    "game_metadata.csv": "7e1c2c79d261d9e4f86ab150f92a8a3511e3c9ba3a97a1a3c8c5ad3deb8e206b",
+    "history_re_inputs.parquet": "ece7d8318f237bda0b1bfd9c9fde50d57c6734402d47725fea153d1e7f887a93",
+    "pitch_ledger.parquet": "2534cc949cf2654c9fd26e34ca0026cef6531da36ba7a40cdc4e4611f6559364",
+    "sample_summary.csv": "39daab31706732682f8c9f38980cfe5241bf71b898444d967d58e4f5e34bd3a5",
+    "savant_challenges.parquet": "bc79a19057cc154d86fff8931ea20091ccba70ac8abb3b145c386d430886a3a5",
+    "schedule_games.csv": "edcbf8bd86d52dd5c20694c72615366c36f2377cce7008c09360dd86e3008f32",
+    "split_games.csv": "aa2ed724e609d24dbdb0592c82490b877cc6b5c2f5cc9973c05199bf4b607efb"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "abs_selected_parameters_v1",
+  "run_expectancy_weight": 100,
+  "offensive_margin_prior_weight": 30,
+  "defensive_margin_prior_weight": 10,
+  "future_transition_weight": 0,
+  "future_profile_weight": 0,
+  "candidate_grid": [
+    0,
+    1,
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000,
+    3000,
+    10000
+  ],
+  "selection_criteria": {
+    "run_expectancy": "Minimum per-pitch mean squared error: 2023 predicts 2024 and 2023-2024 predicts 2025; combined by pitch count.",
+    "margin_priors": "Minimum mean per-pitch CRPS in five frozen development-game folds, separately by role.",
+    "future_opportunities": "Maximum mean correction runs across held-out whole development games with both teams combined; other selected weights held fixed; fold priors and behavioral widths fitted only on training games.",
+    "ties": "Exact ties prefer greater pooling"
+  },
+  "development_games": 1442,
+  "evaluation_games": 983,
+  "development_folds": 5,
+  "evaluation_outcomes_used_to_select_weights": false,
+  "sensory_fraction": {
+    "offense": 1,
+    "defense": 1
+  },
+  "policy_execution": "prescribed cutoff followed",
+  "local_behavioral_margin_limit_inches": 3,
+  "prior_bin_width_inches": 0.01,
+  "posterior_grid_step_inches": 0.005,
+  "bellman_tolerance": 1e-07
+}

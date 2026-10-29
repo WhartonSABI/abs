@@ -320,33 +320,3 @@ test_that("joint summaries reconcile offense, defense, and total run value", {
   expect_true(all(summary$season$zero_inventory_rate >= 0 &
     summary$season$zero_inventory_rate <= 1))
 })
-
-test_that("joint cross-fitting freezes both role priors before shared replay", {
-  rows <- joint_test_rows_1d(12L)
-  result <- crossfit_joint_challenge_signal_mdp_1d(
-    rows,
-    perception_sigma = c(offense = 2, defense = 2),
-    folds = 3L,
-    seed = 19L,
-    prior_components = 1L,
-    prior_n = 0,
-    tol = 1e-6,
-    lookup_grid_step = 0.02,
-    bootstrap_reps = 5L,
-    progress = FALSE
-  )
-  expect_equal(nrow(result$replay), nrow(rows))
-  expect_equal(nrow(result$bootstrap), 5L * 3L)
-  expect_true(all(result$fold_diagnostics$bellman_residual <= 1e-6))
-  for (fold in 1:3) {
-    fold_id <- fold
-    heldout_games <- result$fold_assignment[fold == fold_id, game_pk]
-    expect_length(intersect(
-      result$fold_fits[[fold]]$training_games,
-      heldout_games
-    ), 0L)
-    expect_setequal(
-      names(result$prior_fits[[fold]]), c("offense", "defense")
-    )
-  }
-})

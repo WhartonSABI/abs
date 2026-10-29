@@ -1,0 +1,105 @@
+{
+  "adopted_case": "primary",
+  "RE_pooling_strength": 100,
+  "margin_strengths": {
+    "offense": 30,
+    "defense": 10
+  },
+  "future_shared_strength": 0,
+  "error_widths_inches": {
+    "defense": 1.8231525055501958,
+    "offense": 2.8998535670617605
+  },
+  "opening_examples": [
+    {
+      "player": "Starling Marte",
+      "game_pk": "823916",
+      "pitch_order": 10,
+      "inning": 1,
+      "half": "top",
+      "outs": 2,
+      "count_state": "3-2",
+      "inventory": 2,
+      "role": "offense",
+      "stage": 2,
+      "margin_inches": 2.4253562396901627,
+      "gain_re": 0.7817795355520306,
+      "continuation_re": 0.25854199033527375,
+      "lower_continuation_re": 0.1683144698282464,
+      "loss_if_second_inventory_is_spent": 0.09022752050702734,
+      "posterior_threshold": 0.10347108991847029,
+      "signal_threshold_inches": -2.4143353615565375,
+      "conditional_action_probability": 0.9524357057185263,
+      "context_fallback": false,
+      "exact_root_fallback": false
+    },
+    {
+      "player": "Nathaniel Lowe",
+      "game_pk": "824489",
+      "pitch_order": 9,
+      "inning": 1,
+      "half": "bottom",
+      "outs": 2,
+      "count_state": "0-0",
+      "inventory": 2,
+      "role": "offense",
+      "stage": 5,
+      "margin_inches": 0.6094371074553269,
+      "gain_re": 0.03192233415317945,
+      "continuation_re": 0.2432803297757984,
+      "lower_continuation_re": 0.1585927023676433,
+      "loss_if_second_inventory_is_spent": 0.08468762740815508,
+      "posterior_threshold": 0.7262469370047007,
+      "signal_threshold_inches": 7.622892425130839,
+      "conditional_action_probability": 0.007791145046820092,
+      "context_fallback": false,
+      "exact_root_fallback": false
+    }
+  ],
+  "marte_illustration": {
+    "signal_inches": 2.4253562396901627,
+    "prior_correctable_probability": 0.15300395684381654,
+    "posterior_success_probability": 0.3917721158787507,
+    "sensory_sigma_inches": 2.8998535670617605,
+    "display_max_prior_density": 0.2179526311050593,
+    "display_max_posterior_density": 0.24547709633796444,
+    "signal_is_illustrative_not_observed": true
+  },
+  "first_inning_home_offense_no_outs": [
+    {
+      "inning": 1,
+      "half": "bottom",
+      "role": "offense",
+      "stage": 3,
+      "L1": 0.15667273398005982,
+      "L2": 0.087209640024517,
+      "gain_re": 0.1,
+      "q_threshold_k1": 0.6103988201264543,
+      "q_threshold_k2": 0.46583947286633326
+    }
+  ],
+  "main_results": {
+    "policy_runs_per_game": 0.536317768818507,
+    "observed_runs_per_game": 0.4524471188648128,
+    "gain_runs_per_game": 0.0838706499536949,
+    "gain_lower95": 0.0653347492174417,
+    "gain_upper95": 0.102716936025355,
+    "percent_improvement": 18.537116594780375,
+    "percent_of_oracle": 39.8149035341255,
+    "percent_gain_from_offense": 73.31483447226319,
+    "policy_attempts_per_game": 6.14015102100845,
+    "observed_attempts_per_game": 4.5940996948118,
+    "policy_success_percent": 43.8296401778882,
+    "observed_success_percent": 54.6501328609389,
+    "policy_runs_per_success": 0.1992852829221532,
+    "observed_runs_per_success": 0.1802088808120385
+  },
+  "illustration_precision": "Internal CSV/JSON retains computation precision; prose rounded at its existing level.",
+  "checks": {
+    "new_gains_match_independent_RE100_branch_values": true,
+    "posterior_and_plot_mass_max_error": 3.1086244689504383e-15,
+    "inventory_costs_equal_continuation_differences": true,
+    "monotone_inventory_illustration_by_role": true,
+    "unchanged_display_state_selection": "18 exact home/no-outs states; no across-state weighting or averaging"
+  }
+}

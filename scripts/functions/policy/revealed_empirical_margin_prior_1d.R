@@ -1167,19 +1167,6 @@ select_revealed_empirical_margin_alpha_1d <- function(
   )
 }
 
-refit_fixed_clock_empirical_priors_1d <- function(
-  prior_rows, game_weights = NULL, alpha = 100,
-  bin_width_inches = 0.01, fold_id = "bootstrap"
-) {
-  prior <- data.table::copy(data.table::as.data.table(prior_rows))
-  if (!is.null(game_weights)) {
-    prior <- expand_fixed_clock_game_bootstrap_1d(prior, game_weights)
-  }
-  fit_revealed_empirical_margin_priors_1d(
-    prior, alpha = alpha, bin_width_inches = bin_width_inches,
-    fold_id = fold_id
-  )
-}
 
 refit_fixed_clock_empirical_development_nuisance_1d <- function(
   prior_rows, selection_rows, game_weights = NULL,

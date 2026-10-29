@@ -38,7 +38,7 @@ _targets.RData
 internal/
 archive/
 
-# LaTeX build intermediates (the review PDF is copied to output/pdf/)
+# LaTeX build intermediates; the manuscript PDF is versioned with its source
 paper/*.aux
 paper/*.bbl
 paper/*.blg
@@ -47,23 +47,18 @@ paper/*.fls
 paper/*.log
 paper/*.out
 paper/*.synctex.gz
-paper/main.pdf
 
 # Downloaded source data and regenerated analysis outputs. The compact,
 # versioned inputs under data/analysis/ remain public.
 data/raw/
 data/processed/
 
-# Generated presentation products
+# Generated analysis and presentation products
 output/
 
-# Generated Stan/C++ build products (Stan sources remain tracked)
-scripts/stan/*.hpp
-scripts/stan/*.o
-scripts/stan/*.d
-scripts/stan/*.rds
-
 # Temporary files
+__pycache__/
+*.py[cod]
 tmp/
 temp/
 *.tmp
